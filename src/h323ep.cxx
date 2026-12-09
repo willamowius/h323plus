@@ -2271,9 +2271,15 @@ PBoolean H323EndPoint::ParsePartyName(const PString & _remoteParty,
   // get the various parts of the name
   PString hostOnly = PString();
   if (remoteParty.Find('@') != P_MAX_INDEX) {
-    if (gatekeeper != NULL)
-      alias = url.AsString();
-    else {
+    if (gatekeeper != NULL) {
+      // don't use url.AsString() here, it percent-encodes the user part
+      // (eg. alias#pin@domain becomes alias%23pin@domain) and H323SetAliasAddress()
+      // treats '%' as a PIN separator, turning the alias into alias#23pin
+      PString user = remoteParty;
+      if (user.Left(proto.GetLength() + 1) *= (proto + ":"))
+        user = user.Mid(proto.GetLength() + 1);
+      alias = proto + ":" + user;
+    } else {
       alias = remoteParty.Left(remoteParty.Find('@'));
       hostOnly = remoteParty.Mid(remoteParty.Find('@')+1);
     }
